@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tattoopunktura – The Healing Tattoo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0806;
+    --deep: #110e0b;
+    --gold: #c8973a;
+    --gold2: #e8b84b;
+    --ember: #8b3a2a;
+    --rust: #b54a2f;
+    --bone: #e8e0d0;
+    --muted: #9a9080;
+    --teal: #2a6b6e;
+    --teal2: #3d9da1;
+    --gradient-fire: linear-gradient(135deg, #c8973a 0%, #b54a2f 50%, #8b1a0a 100%);
+    --gradient-healing: linear-gradient(135deg, #2a6b6e 0%, #1a3a4a 50%, #0a1a2a 100%);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--ink);
+    color: var(--bone);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--gold);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.3s, height 0.3s, background 0.3s;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 40px; height: 40px;
+    border: 1px solid rgba(200,151,58,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease-out, width 0.3s, height 0.3s;
+  }
+  .cursor-hover .cursor { width: 20px; height: 20px; background: var(--gold2); }
+  .cursor-hover .cursor-ring { width: 60px; height: 60px; border-color: var(--gold); }
+
+  /* CANVAS BG */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.2rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to bottom, rgba(10,8,6,0.95) 0%, transparent 100%);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(200,151,58,0.1);
+    transition: all 0.4s;
+  }
+  nav.scrolled {
+    background: rgba(10,8,6,0.98);
+    border-bottom-color: rgba(200,151,58,0.25);
+  }
+  .nav-logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--teal2); font-size: 0.7rem; display: block; letter-spacing: 0.2em; text-transform: uppercase; }
+
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    transition: color 0.3s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 0;
+    width: 0; height: 1px;
+    background: var(--gold);
+    transition: width 0.3s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+  .nav-links a:hover::after { width: 100%; }
+
+  .lang-switcher { display: flex; gap: 0.5rem; }
+  .lang-btn {
+    background: none;
+    border: 1px solid rgba(200,151,58,0.3);
+    color: var(--muted);
+    padding: 0.3rem 0.6rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 0.1em;
+  }
+  .lang-btn:hover, .lang-btn.active {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+  }
+
+  .hamburger {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0.5rem;
+  }
+  .hamburger span {
+    display: block;
+    width: 24px; height: 2px;
+    background: var(--gold);
+    transition: all 0.3s;
+  }
+
+  /* SECTIONS SHARED */
+  section { position: relative; z-index: 1; }
+
+  /* ====== HERO ====== */
+  #hero {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .hero-bg-glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 60%, rgba(139,58,42,0.15) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 30% 30%, rgba(42,107,110,0.1) 0%, transparent 60%);
+    animation: glowPulse 8s ease-in-out infinite alternate;
+  }
+  @keyframes glowPulse {
+    0% { opacity: 0.6; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1.05); }
+  }
+
+  /* Ornamental rings */
+  .hero-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(200,151,58,0.08);
+    animation: ringExpand 12s linear infinite;
+  }
+  .hero-ring:nth-child(1) { width: 400px; height: 400px; animation-delay: 0s; }
+  .hero-ring:nth-child(2) { width: 600px; height: 600px; animation-delay: -4s; border-color: rgba(200,151,58,0.05); }
+  .hero-ring:nth-child(3) { width: 800px; height: 800px; animation-delay: -8s; border-color: rgba(42,107,110,0.06); }
+  @keyframes ringExpand {
+    0% { opacity: 0; transform: scale(0.8); }
+    20% { opacity: 1; }
+    80% { opacity: 0.5; }
+    100% { opacity: 0; transform: scale(1.3); }
+  }
+
+  .hero-content { position: relative; z-index: 2; }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.4em;
+    color: var(--teal2);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease 0.5s forwards;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2.8rem, 8vw, 7rem);
+    font-weight: 900;
+    line-height: 1.05;
+    opacity: 0;
+    animation: fadeSlideUp 1s ease 0.8s forwards;
+    position: relative;
+  }
+  .hero-title .line1 { color: var(--bone); display: block; }
+  .hero-title .line2 {
+    display: block;
+    background: var(--gradient-fire);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(200,151,58,0.4));
+  }
+
+  .hero-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease 1.1s forwards;
+  }
+  .hero-divider::before, .hero-divider::after {
+    content: '';
+    width: 80px; height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold));
+  }
+  .hero-divider::after { background: linear-gradient(to left, transparent, var(--gold)); }
+  .hero-divider-icon { color: var(--gold); font-size: 1.2rem; }
+
+  .hero-subtitle {
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    font-style: italic;
+    color: var(--muted);
+    max-width: 600px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.7;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease 1.3s forwards;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 1.2rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease 1.5s forwards;
+  }
+
+  .btn-primary {
+    padding: 1rem 2.5rem;
+    background: var(--gradient-fire);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    transform: translateX(-100%);
+    transition: transform 0.4s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(200,151,58,0.4); }
+  .btn-primary:hover::before { transform: translateX(0); }
+
+  .btn-outline {
+    padding: 1rem 2.5rem;
+    background: transparent;
+    color: var(--teal2);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 1px solid var(--teal2);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-outline:hover {
+    background: var(--teal2);
+    color: var(--ink);
+    box-shadow: 0 0 20px rgba(61,157,161,0.3);
+  }
+
+  .hero-scroll {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease 2s forwards;
+  }
+  .hero-scroll span {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 1; transform: scaleY(1); }
+    50% { opacity: 0.4; transform: scaleY(0.7); }
+  }
+
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ====== SECTION WRAPPER ====== */
+  .section-wrap {
+    padding: 7rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 5rem;
+  }
+  .section-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    color: var(--teal2);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    color: var(--bone);
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+  }
+  .section-title .accent { color: var(--gold); }
+  .section-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+  .section-ornament::before, .section-ornament::after {
+    content: '';
+    width: 60px; height: 1px;
+    background: linear-gradient(to right, transparent, rgba(200,151,58,0.5));
+  }
+  .section-ornament::after { background: linear-gradient(to left, transparent, rgba(200,151,58,0.5)); }
+  .section-ornament span { color: var(--gold); font-size: 0.8rem; }
+  .section-desc {
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 650px;
+    margin: 0 auto;
+    line-height: 1.8;
+    font-style: italic;
+  }
+
+  /* ====== ABOUT / INTRO ====== */
+  #about {
+    background: linear-gradient(180deg, var(--ink) 0%, var(--deep) 50%, var(--ink) 100%);
+    border-top: 1px solid rgba(200,151,58,0.08);
+    border-bottom: 1px solid rgba(200,151,58,0.08);
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+  }
+
+  .about-visual {
+    position: relative;
+  }
+  .about-symbol {
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+    display: block;
+    position: relative;
+  }
+  .symbol-svg {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 0 40px rgba(200,151,58,0.2));
+    animation: symbolFloat 6s ease-in-out infinite;
+  }
+  @keyframes symbolFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-12px) rotate(1deg); }
+    66% { transform: translateY(-6px) rotate(-1deg); }
+  }
+
+  .about-text .lead {
+    font-size: 1.3rem;
+    font-weight: 300;
+    line-height: 1.8;
+    color: var(--bone);
+    margin-bottom: 1.5rem;
+  }
+  .about-text .lead em { color: var(--gold); font-style: italic; }
+  .about-text p {
+    font-size: 1rem;
+    color: var(--muted);
+    line-height: 1.9;
+    margin-bottom: 1rem;
+  }
+
+  .about-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+  .stat-box {
+    border: 1px solid rgba(200,151,58,0.2);
+    padding: 1.5rem 1rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s;
+  }
+  .stat-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(200,151,58,0.05) 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .stat-box:hover { border-color: rgba(200,151,58,0.5); transform: translateY(-4px); }
+  .stat-box:hover::before { opacity: 1; }
+  .stat-num {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 2rem;
+    color: var(--gold);
+    display: block;
+  }
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* ====== BENEFITS ====== */
+  #benefits {
+    position: relative;
+    overflow: hidden;
+  }
+  #benefits::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 50% 50% at 80% 50%, rgba(42,107,110,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(139,58,42,0.05) 0%, transparent 70%);
+  }
+
+  .benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+
+  .benefit-card {
+    background: rgba(17,14,11,0.8);
+    border: 1px solid rgba(200,151,58,0.12);
+    padding: 2.5rem 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+    cursor: default;
+  }
+  .benefit-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 0;
+    background: var(--gradient-fire);
+    transition: height 0.5s;
+  }
+  .benefit-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(200,151,58,0.06) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .benefit-card:hover { transform: translateY(-8px); border-color: rgba(200,151,58,0.35); }
+  .benefit-card:hover::before { height: 100%; }
+  .benefit-card:hover::after { opacity: 1; }
+
+  .benefit-icon {
+    width: 56px; height: 56px;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+  }
+  .benefit-icon svg { width: 36px; height: 36px; }
+
+  .benefit-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1rem;
+    color: var(--bone);
+    margin-bottom: 1rem;
+    position: relative;
+    z-index: 1;
+  }
+  .benefit-desc {
+    font-size: 0.95rem;
+    color: var(--muted);
+    line-height: 1.8;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ====== SERVICES ====== */
+  #services {
+    background: var(--deep);
+    border-top: 1px solid rgba(200,151,58,0.08);
+    border-bottom: 1px solid rgba(200,151,58,0.08);
+  }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2.5rem;
+  }
+
+  .service-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2rem;
+    align-items: start;
+    padding: 2.5rem;
+    background: rgba(10,8,6,0.6);
+    border: 1px solid rgba(200,151,58,0.1);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s;
+    cursor: default;
+  }
+  .service-card:hover {
+    border-color: rgba(200,151,58,0.3);
+    background: rgba(10,8,6,0.9);
+    transform: translateX(6px);
+  }
+  .service-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 0 40px 40px 0;
+    border-color: transparent rgba(200,151,58,0.12) transparent transparent;
+    transition: border-width 0.3s;
+  }
+  .service-card:hover::before { border-width: 0 60px 60px 0; }
+
+  .service-num {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 2.5rem;
+    color: rgba(200,151,58,0.2);
+    line-height: 1;
+    transition: color 0.3s;
+  }
+  .service-card:hover .service-num { color: rgba(200,151,58,0.5); }
+
+  .service-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+  }
+  .service-desc {
+    font-size: 0.95rem;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 1rem;
+  }
+  .service-tag {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid rgba(61,157,161,0.3);
+    color: var(--teal2);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ====== PROCESS ====== */
+  #process {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .process-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+  }
+  .process-steps::before {
+    content: '';
+    position: absolute;
+    left: 2.5rem;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, rgba(200,151,58,0.4) 20%, rgba(200,151,58,0.4) 80%, transparent);
+  }
+
+  .process-step {
+    display: grid;
+    grid-template-columns: 5rem 1fr;
+    gap: 2rem;
+    padding: 2.5rem 0;
+    position: relative;
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: all 0.6s;
+  }
+  .process-step.visible { opacity: 1; transform: translateX(0); }
+
+  .step-dot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 0.3rem;
+    position: relative;
+  }
+  .step-dot::after {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 15px rgba(200,151,58,0.6);
+    animation: dotPulse 2s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(200,151,58,0.4); }
+    50% { box-shadow: 0 0 25px rgba(200,151,58,0.8); }
+  }
+
+  .step-content {}
+  .step-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--teal2);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .step-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.2rem;
+    color: var(--bone);
+    margin-bottom: 0.75rem;
+  }
+  .step-desc {
+    font-size: 0.95rem;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 600px;
+  }
+
+  /* ====== TEAM ====== */
+  #team {
+    background: var(--deep);
+    border-top: 1px solid rgba(200,151,58,0.08);
+    border-bottom: 1px solid rgba(200,151,58,0.08);
+  }
+
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.5rem;
+  }
+
+  .team-card {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: rgba(10,8,6,0.5);
+    border: 1px solid rgba(200,151,58,0.1);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.5s;
+  }
+  .team-card::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--gradient-fire);
+    transform: scaleX(0);
+    transition: transform 0.5s;
+  }
+  .team-card:hover { transform: translateY(-8px); border-color: rgba(200,151,58,0.3); }
+  .team-card:hover::before { transform: scaleX(1); }
+
+  .team-avatar {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    border: 2px solid rgba(200,151,58,0.3);
+    margin: 0 auto 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(200,151,58,0.15), rgba(10,8,6,0.8));
+    position: relative;
+    overflow: hidden;
+  }
+  .team-avatar::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background: conic-gradient(var(--gold), transparent, var(--teal), transparent, var(--gold));
+    z-index: -1;
+    animation: rotateBorder 6s linear infinite;
+  }
+  @keyframes rotateBorder {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .avatar-icon { font-size: 2.5rem; }
+
+  .team-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    margin-bottom: 0.4rem;
+  }
+  .team-role {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--teal2);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .team-bio {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  /* ====== CONTACT ====== */
+  #contact {
+    position: relative;
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 5rem;
+    align-items: start;
+  }
+
+  .contact-info {}
+  .contact-item {
+    display: flex;
+    gap: 1.2rem;
+    align-items: flex-start;
+    margin-bottom: 2.5rem;
+    padding-bottom: 2.5rem;
+    border-bottom: 1px solid rgba(200,151,58,0.1);
+  }
+  .contact-item:last-child { border-bottom: none; }
+  .contact-icon {
+    width: 44px; height: 44px;
+    border: 1px solid rgba(200,151,58,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--gold);
+    font-size: 1.2rem;
+  }
+  .contact-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--teal2);
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+  .contact-value {
+    font-size: 1rem;
+    color: var(--bone);
+    line-height: 1.5;
+  }
+  .contact-value a { color: var(--gold); text-decoration: none; transition: color 0.3s; }
+  .contact-value a:hover { color: var(--gold2); }
+
+  /* MAP */
+  .map-wrap {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(200,151,58,0.2);
+  }
+  .map-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    box-shadow: inset 0 0 30px rgba(10,8,6,0.5);
+  }
+  .map-wrap iframe {
+    display: block;
+    width: 100%;
+    height: 480px;
+    border: 0;
+    filter: sepia(50%) hue-rotate(10deg) saturate(0.7) brightness(0.75);
+  }
+
+  /* ====== FOOTER ====== */
+  footer {
+    background: rgba(0,0,0,0.8);
+    border-top: 1px solid rgba(200,151,58,0.12);
+    padding: 3rem;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .footer-logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.3rem;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+  .footer-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--teal2);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+  .footer-links {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+  .footer-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .footer-links a:hover { color: var(--gold); }
+  .footer-copy {
+    font-size: 0.85rem;
+    color: rgba(154,144,128,0.5);
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.15s; }
+  .reveal-delay-2 { transition-delay: 0.3s; }
+  .reveal-delay-3 { transition-delay: 0.45s; }
+
+  /* MOBILE MENU */
+  .mobile-menu {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,8,6,0.98);
+    z-index: 99;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5rem;
+    transform: translateX(100%);
+    transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .mobile-menu.open { transform: translateX(0); }
+  .mobile-menu a {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 1.5rem;
+    color: var(--bone);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .mobile-menu a:hover { color: var(--gold); }
+  .mobile-menu-close {
+    position: absolute;
+    top: 1.5rem; right: 1.5rem;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.8rem;
+    cursor: pointer;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 1024px) {
+    .about-grid { grid-template-columns: 1fr; gap: 3rem; }
+    .benefits-grid { grid-template-columns: repeat(2, 1fr); }
+    .team-grid { grid-template-columns: repeat(2, 1fr); }
+    .contact-grid { grid-template-columns: 1fr; gap: 3rem; }
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .hamburger { display: flex; }
+    .section-wrap { padding: 5rem 1.5rem; }
+    .services-grid { grid-template-columns: 1fr; }
+    .benefits-grid { grid-template-columns: 1fr; }
+    .team-grid { grid-template-columns: 1fr; }
+    .about-stats { grid-template-columns: repeat(3, 1fr); }
+    .lang-switcher { display: none; }
+    .map-wrap iframe { height: 320px; }
+    .process-steps::before { left: 1.8rem; }
+    .process-step { grid-template-columns: 3.6rem 1fr; }
+  }
+
+  @media (max-width: 480px) {
+    .hero-title { font-size: 2.2rem; }
+    .about-stats { grid-template-columns: 1fr; }
+    .footer-links { gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CANVAS PARTICLES -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- CUSTOM CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <button class="mobile-menu-close" id="menuClose">✕</button>
+  <a href="#about" class="menu-nav-link">
+    <span class="cs-text">O nás</span>
+    <span class="en-text" style="display:none">About</span>
+    <span class="de-text" style="display:none">Über uns</span>
+    <span class="ru-text" style="display:none">О нас</span>
+  </a>
+  <a href="#benefits" class="menu-nav-link">
+    <span class="cs-text">Výhody</span>
+    <span class="en-text" style="display:none">Benefits</span>
+    <span class="de-text" style="display:none">Vorteile</span>
+    <span class="ru-text" style="display:none">Преимущества</span>
+  </a>
+  <a href="#services" class="menu-nav-link">
+    <span class="cs-text">Služby</span>
+    <span class="en-text" style="display:none">Services</span>
+    <span class="de-text" style="display:none">Leistungen</span>
+    <span class="ru-text" style="display:none">Услуги</span>
+  </a>
+  <a href="#process" class="menu-nav-link">
+    <span class="cs-text">Proces</span>
+    <span class="en-text" style="display:none">Process</span>
+    <span class="de-text" style="display:none">Ablauf</span>
+    <span class="ru-text" style="display:none">Процесс</span>
+  </a>
+  <a href="#contact" class="menu-nav-link">
+    <span class="cs-text">Kontakt</span>
+    <span class="en-text" style="display:none">Contact</span>
+    <span class="de-text" style="display:none">Kontakt</span>
+    <span class="ru-text" style="display:none">Контакт</span>
+  </a>
+</div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">
+    Tattoopunktura
+    <span>The Healing Tattoo</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#about" class="nav-link">
+      <span class="cs-text">O nás</span>
+      <span class="en-text" style="display:none">About</span>
+      <span class="de-text" style="display:none">Über uns</span>
+      <span class="ru-text" style="display:none">О нас</span>
+    </a></li>
+    <li><a href="#benefits" class="nav-link">
+      <span class="cs-text">Výhody</span>
+      <span class="en-text" style="display:none">Benefits</span>
+      <span class="de-text" style="display:none">Vorteile</span>
+      <span class="ru-text" style="display:none">Преимущества</span>
+    </a></li>
+    <li><a href="#services" class="nav-link">
+      <span class="cs-text">Služby</span>
+      <span class="en-text" style="display:none">Services</span>
+      <span class="de-text" style="display:none">Leistungen</span>
+      <span class="ru-text" style="display:none">Услуги</span>
+    </a></li>
+    <li><a href="#process" class="nav-link">
+      <span class="cs-text">Proces</span>
+      <span class="en-text" style="display:none">Process</span>
+      <span class="de-text" style="display:none">Ablauf</span>
+      <span class="ru-text" style="display:none">Процесс</span>
+    </a></li>
+    <li><a href="#contact" class="nav-link">
+      <span class="cs-text">Kontakt</span>
+      <span class="en-text" style="display:none">Contact</span>
+      <span class="de-text" style="display:none">Kontakt</span>
+      <span class="ru-text" style="display:none">Контакт</span>
+    </a></li>
+  </ul>
+  <div class="lang-switcher">
+    <button class="lang-btn active" data-lang="cs">CS</button>
+    <button class="lang-btn" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="de">DE</button>
+    <button class="lang-btn" data-lang="ru">RU</button>
+  </div>
+  <button class="hamburger" id="hamburger" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg-glow"></div>
+  <div class="hero-ring"></div>
+  <div class="hero-ring"></div>
+  <div class="hero-ring"></div>
+
+  <div class="hero-content">
+    <p class="hero-eyebrow">
+      <span class="cs-text">Praha · Vinohrady · Od roku 2017</span>
+      <span class="en-text" style="display:none">Prague · Vinohrady · Since 2017</span>
+      <span class="de-text" style="display:none">Prag · Vinohrady · Seit 2017</span>
+      <span class="ru-text" style="display:none">Прага · Виноградь · С 2017</span>
+    </p>
+    <h1 class="hero-title">
+      <span class="line1">Tattoo</span>
+      <span class="line2">Punktura</span>
+    </h1>
+    <div class="hero-divider">
+      <span class="hero-divider-icon">✦</span>
+    </div>
+    <p class="hero-subtitle">
+      <span class="cs-text">Léčivé tetování na akupunkturních bodech · Starověká moudrost probuzená k životu</span>
+      <span class="en-text" style="display:none">Healing tattoo on acupuncture points · Ancient wisdom brought back to life</span>
+      <span class="de-text" style="display:none">Heilendes Tattoo auf Akupunkturpunkten · Uralte Weisheit neu erweckt</span>
+      <span class="ru-text" style="display:none">Целебное тату на акупунктурных точках · Древняя мудрость, пробуждённая к жизни</span>
+    </p>
+    <div class="hero-cta">
+      <a href="#services" class="btn-primary">
+        <span class="cs-text">Naše služby</span>
+        <span class="en-text" style="display:none">Our Services</span>
+        <span class="de-text" style="display:none">Unsere Leistungen</span>
+        <span class="ru-text" style="display:none">Наши услуги</span>
+      </a>
+      <a href="#contact" class="btn-outline">
+        <span class="cs-text">Objednat se</span>
+        <span class="en-text" style="display:none">Book Now</span>
+        <span class="de-text" style="display:none">Termin buchen</span>
+        <span class="ru-text" style="display:none">Записаться</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <span class="cs-text">Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-wrap">
+    <div class="about-grid">
+      <div class="about-visual reveal">
+        <div class="about-symbol">
+          <!-- Ornamental SVG -->
+          <svg class="symbol-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="glow1" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#c8973a" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#c8973a" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="glow2" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#2a6b6e" stop-opacity="0.3"/>
+                <stop offset="100%" stop-color="#2a6b6e" stop-opacity="0"/>
+              </radialGradient>
+              <filter id="blur1"><feGaussianBlur stdDeviation="4"/></filter>
+            </defs>
+            <!-- Background glow -->
+            <circle cx="200" cy="200" r="180" fill="url(#glow1)" filter="url(#blur1)"/>
+            <circle cx="200" cy="200" r="140" fill="url(#glow2)" filter="url(#blur1)"/>
+
+            <!-- Outer ornamental ring -->
+            <circle cx="200" cy="200" r="175" fill="none" stroke="#c8973a" stroke-width="0.5" stroke-dasharray="6 4" opacity="0.5"/>
+            <circle cx="200" cy="200" r="165" fill="none" stroke="#c8973a" stroke-width="0.3" opacity="0.3"/>
+
+            <!-- Petals -->
+            <g opacity="0.6">
+              <ellipse cx="200" cy="100" rx="18" ry="60" fill="none" stroke="#c8973a" stroke-width="1"/>
+              <ellipse cx="200" cy="100" rx="18" ry="60" fill="none" stroke="#c8973a" stroke-width="1" transform="rotate(30 200 200)"/>
+              <ellipse cx="200" cy="100" rx="18" ry="60" fill="none" stroke="#c8973a" stroke-width="1" transform="rotate(60 200 200)"/>
+              <ellipse cx="200" cy="100" rx="18" ry="60" fill="none" stroke="#c8973a" stroke-width="1" transform="rotate(90 200 200)"/>
+              <ellipse cx="200" cy="100" rx="18" ry="60" fill="none" stroke="#c8973a" stroke-width="1" transform="rotate(120 200 200)"/>
+              <ellipse cx="200" cy="100" rx="18" ry="60" fill="none" stroke="#c8973a" stroke-width="1" transform="rotate(150 200 200)"/>
+            </g>
+
+            <!-- Inner geometry -->
+            <polygon points="200,120 245,165 245,235 200,280 155,235 155,165" fill="none" stroke="#2a6b6e" stroke-width="1" opacity="0.7"/>
+            <polygon points="200,140 230,170 230,230 200,260 170,230 170,170" fill="none" stroke="#c8973a" stroke-width="0.5" opacity="0.5"/>
+
+            <!-- Center cross / acupuncture mark -->
+            <circle cx="200" cy="200" r="30" fill="none" stroke="#c8973a" stroke-width="1.5" opacity="0.9"/>
+            <circle cx="200" cy="200" r="18" fill="rgba(200,151,58,0.1)" stroke="#c8973a" stroke-width="1"/>
+            <line x1="200" y1="170" x2="200" y2="230" stroke="#c8973a" stroke-width="1.5" opacity="0.8"/>
+            <line x1="170" y1="200" x2="230" y2="200" stroke="#c8973a" stroke-width="1.5" opacity="0.8"/>
+            <circle cx="200" cy="200" r="5" fill="#c8973a"/>
+
+            <!-- Decorative dots around center -->
+            <circle cx="200" cy="156" r="3" fill="#c8973a" opacity="0.7"/>
+            <circle cx="200" cy="244" r="3" fill="#c8973a" opacity="0.7"/>
+            <circle cx="156" cy="200" r="3" fill="#c8973a" opacity="0.7"/>
+            <circle cx="244" cy="200" r="3" fill="#c8973a" opacity="0.7"/>
+            <circle cx="172" cy="172" r="2" fill="#2a6b6e" opacity="0.7"/>
+            <circle cx="228" cy="172" r="2" fill="#2a6b6e" opacity="0.7"/>
+            <circle cx="172" cy="228" r="2" fill="#2a6b6e" opacity="0.7"/>
+            <circle cx="228" cy="228" r="2" fill="#2a6b6e" opacity="0.7"/>
+
+            <!-- Corner ornaments -->
+            <path d="M 40 40 L 60 40 L 60 42 L 42 42 L 42 60 L 40 60 Z" fill="#c8973a" opacity="0.4"/>
+            <path d="M 360 40 L 340 40 L 340 42 L 358 42 L 358 60 L 360 60 Z" fill="#c8973a" opacity="0.4"/>
+            <path d="M 40 360 L 60 360 L 60 358 L 42 358 L 42 340 L 40 340 Z" fill="#c8973a" opacity="0.4"/>
+            <path d="M 360 360 L 340 360 L 340 358 L 358 358 L 358 340 L 360 340 Z" fill="#c8973a" opacity="0.4"/>
+
+            <!-- Text arc hint -->
+            <text font-family="serif" font-size="10" fill="#c8973a" opacity="0.4" letter-spacing="4">
+              <textPath href="#circle-path">✦ TATTOOPUNKTURA ✦ THE HEALING TATTOO ✦</textPath>
+            </text>
+            <defs>
+              <path id="circle-path" d="M 200 60 A 140 140 0 1 1 199.99 60"/>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <div class="about-text">
+        <div class="section-header" style="text-align:left;margin-bottom:2rem;">
+          <span class="section-tag">
+            <span class="cs-text">5300 let staré umění</span>
+            <span class="en-text" style="display:none">5300 year old art</span>
+            <span class="de-text" style="display:none">5300 Jahre alte Kunst</span>
+            <span class="ru-text" style="display:none">Искусство возрастом 5300 лет</span>
+          </span>
+          <h2 class="section-title reveal">
+            <span class="cs-text">Co je <span class="accent">Tattoopunktura</span>?</span>
+            <span class="en-text" style="display:none">What is <span class="accent">Tattoopunktura</span>?</span>
+            <span class="de-text" style="display:none">Was ist <span class="accent">Tattoopunktura</span>?</span>
+            <span class="ru-text" style="display:none">Что такое <span class="accent">Tattoopunktura</span>?</span>
+          </h2>
+        </div>
+
+        <p class="lead reveal">
+          <span class="cs-text">Tattoopunktura kombinuje <em>tělesnou ozdobu, přechodový rituál</em> a prastaré umění harmonizace těla a ducha na akupunkturních bodech.</span>
+          <span class="en-text" style="display:none">Tattoopunktura combines <em>body decoration, transitional ritual</em> and the ancient art of harmonizing body and spirit through acupuncture points.</span>
+          <span class="de-text" style="display:none">Tattoopunktura verbindet <em>Körperschmuck, Übergangsritual</em> und die uralte Kunst der Harmonisierung von Körper und Geist durch Akupunkturpunkte.</span>
+          <span class="ru-text" style="display:none">Tattoopunktura сочетает <em>украшение тела, переходный ритуал</em> и древнее искусство гармонизации тела и духа через акупунктурные точки.</span>
+        </p>
+        <p class="reveal reveal-delay-1">
+          <span class="cs-text">Ötzi, 5 300 let stará mumie nalezená v alpském ledovci, měl na těle tetování přesně na akupunkturních bodech. Moderní věda potvrdila funkčnost těchto bodů při léčbě jeho nemocí.</span>
+          <span class="en-text" style="display:none">Ötzi, the 5,300-year-old mummy found in an alpine glacier, had tattoos precisely on acupuncture points. Modern science has confirmed the functionality of these points for treating his ailments.</span>
+          <span class="de-text" style="display:none">Ötzi, die 5.300 Jahre alte Mumie aus dem Alpengletscher, hatte Tätowierungen genau auf Akupunkturpunkten. Die moderne Wissenschaft hat die Funktionalität dieser Punkte bestätigt.</span>
+          <span class="ru-text" style="display:none">Этци, мумия возрастом 5300 лет, найденная в альпийском леднике, имел татуировки точно на акупунктурных точках. Современная наука подтвердила их функциональность для лечения.</span>
+        </p>
+        <p class="reveal reveal-delay-2">
+          <span class="cs-text">Od roku 2017 exkluzivně ve studiu INKdividual v Praze. Světová jedinečnost — kombinace zkušeností s body modifications a tradiční čínskou medicínou.</span>
+          <span class="en-text" style="display:none">Since 2017, exclusively at the INKdividual studio in Prague. A world unique combination of body modification experience and traditional Chinese medicine.</span>
+          <span class="de-text" style="display:none">Seit 2017 exklusiv im INKdividual Studio in Prag. Weltweite Einzigartigkeit — Kombination aus Body-Modification und traditioneller chinesischer Medizin.</span>
+          <span class="ru-text" style="display:none">С 2017 года эксклюзивно в студии INKdividual в Праге. Мировая уникальность — сочетание боди-модификаций и традиционной китайской медицины.</span>
+        </p>
+
+        <div class="about-stats reveal reveal-delay-3">
+          <div class="stat-box">
+            <span class="stat-num">25+</span>
+            <span class="stat-label">
+              <span class="cs-text">let zkušeností</span>
+              <span class="en-text" style="display:none">years exp.</span>
+              <span class="de-text" style="display:none">Jahre Erfahrung</span>
+              <span class="ru-text" style="display:none">лет опыта</span>
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">5300</span>
+            <span class="stat-label">
+              <span class="cs-text">let tradice</span>
+              <span class="en-text" style="display:none">year tradition</span>
+              <span class="de-text" style="display:none">Jahre Tradition</span>
+              <span class="ru-text" style="display:none">лет традиции</span>
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">100%</span>
+            <span class="stat-label">
+              <span class="cs-text">sterilní</span>
+              <span class="en-text" style="display:none">sterile</span>
+              <span class="de-text" style="display:none">steril</span>
+              <span class="ru-text" style="display:none">стерильность</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS -->
+<section id="benefits">
+  <div class="section-wrap">
+    <div class="section-header reveal">
+      <span class="section-tag">
+        <span class="cs-text">Proč tattoopunktura</span>
+        <span class="en-text" style="display:none">Why tattoopunktura</span>
+        <span class="de-text" style="display:none">Warum Tattoopunktura</span>
+        <span class="ru-text" style="display:none">Почему tattoopunktura</span>
+      </span>
+      <h2 class="section-title">
+        <span class="cs-text">Výhody & <span class="accent">Účinky</span></span>
+        <span class="en-text" style="display:none">Benefits & <span class="accent">Effects</span></span>
+        <span class="de-text" style="display:none">Vorteile & <span class="accent">Wirkungen</span></span>
+        <span class="ru-text" style="display:none">Преимущества & <span class="accent">Эффекты</span></span>
+      </h2>
+      <div class="section-ornament"><span>✦</span></div>
+      <p class="section-desc">
+        <span class="cs-text">Trvalé účinky akupunktury bez jehel — tetování harmonizuje energetické dráhy těla a psychiky</span>
+        <span class="en-text" style="display:none">Permanent acupuncture effects without needles — the tattoo harmonizes the body's energy meridians</span>
+        <span class="de-text" style="display:none">Dauerhafte Akupunkturwirkung ohne Nadeln — das Tattoo harmonisiert die Energiebahnen des Körpers</span>
+        <span class="ru-text" style="display:none">Постоянный эффект акупунктуры без игл — тату гармонизирует энергетические меридианы тела</span>
+      </p>
+    </div>
+
+    <div class="benefits-grid">
+      <div class="benefit-card reveal">
+        <div class="benefit-icon">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 3L20.5 13H31L22.5 19L25.5 29L18 23L10.5 29L13.5 19L5 13H15.5L18 3Z" stroke="#c8973a" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3 class="benefit-title">
+          <span class="cs-text">Trvalý efekt</span>
+          <span class="en-text" style="display:none">Permanent Effect</span>
+          <span class="de-text" style="display:none">Dauerhafter Effekt</span>
+          <span class="ru-text" style="display:none">Постоянный эффект</span>
+        </h3>
+        <p class="benefit-desc">
+          <span class="cs-text">Na rozdíl od klasické akupunktury působí tattoopunktura nepřetržitě — 24 hodin denně, 7 dní v týdnu harmonizuje vaše tělo a mysl.</span>
+          <span class="en-text" style="display:none">Unlike regular acupuncture, tattoopunktura acts continuously — 24 hours a day, 7 days a week harmonizing your body and mind.</span>
+          <span class="de-text" style="display:none">Im Gegensatz zu klassischer Akupunktur wirkt Tattoopunktura kontinuierlich — 24 Stunden täglich, 7 Tage wöchentlich.</span>
+          <span class="ru-text" style="display:none">В отличие от обычной акупунктуры, tattoopunktura действует непрерывно — 24 часа в сутки гармонизируя тело и разум.</span>
+        </p>
+      </div>
+
+      <div class="benefit-card reveal reveal-delay-1">
+        <div class="benefit-icon">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 6C11.4 6 6 11.4 6 18C6 24.6 11.4 30 18 30C24.6 30 30 24.6 30 18C30 11.4 24.6 6 18 6Z" stroke="#2a6b6e" stroke-width="1.5"/>
+            <path d="M18 10V18L23 23" stroke="#c8973a" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="18" cy="18" r="2" fill="#c8973a"/>
+          </svg>
+        </div>
+        <h3 class="benefit-title">
+          <span class="cs-text">Chronické problémy</span>
+          <span class="en-text" style="display:none">Chronic Problems</span>
+          <span class="de-text" style="display:none">Chronische Beschwerden</span>
+          <span class="ru-text" style="display:none">Хронические проблемы</span>
+        </h3>
+        <p class="benefit-desc">
+          <span class="cs-text">Ideální pro dlouhodobé obtíže: migrény, alergie, astma, nespavost, úzkosti, hormonální nerovnováhu a psychosomatické problémy.</span>
+          <span class="en-text" style="display:none">Ideal for long-term issues: migraines, allergies, asthma, insomnia, anxiety, hormonal imbalance, and psychosomatic problems.</span>
+          <span class="de-text" style="display:none">Ideal für chronische Beschwerden: Migräne, Allergien, Asthma, Schlaflosigkeit, Angstzustände und Hormonstörungen.</span>
+          <span class="ru-text" style="display:none">Идеально для хронических проблем: мигрени, аллергии, астмы, бессонницы, тревожности и гормонального дисбаланса.</span>
+        </p>
+      </div>
+
+      <div class="benefit-card reveal reveal-delay-2">
+        <div class="benefit-icon">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 8L22 14H28L23 18L25 25L18 21L11 25L13 18L8 14H14L18 8Z" stroke="#c8973a" stroke-width="1.5" stroke-linejoin="round" fill="rgba(200,151,58,0.1)"/>
+          </svg>
+        </div>
+        <h3 class="benefit-title">
+          <span class="cs-text">Energie & Vitalita</span>
+          <span class="en-text" style="display:none">Energy & Vitality</span>
+          <span class="de-text" style="display:none">Energie & Vitalität</span>
+          <span class="ru-text" style="display:none">Энергия & Витальность</span>
+        </h3>
+        <p class="benefit-desc">
+          <span class="cs-text">Posiluje imunitu, zvyšuje fyzickou a psychickou odolnost, dodává energii a koncentraci i těm, kteří nemají konkrétní zdravotní obtíže.</span>
+          <span class="en-text" style="display:none">Boosts immunity, increases physical and mental resilience, provides energy and focus even for those without specific health problems.</span>
+          <span class="de-text" style="display:none">Stärkt das Immunsystem, erhöht die physische und psychische Widerstandsfähigkeit und gibt Energie auch ohne konkrete Beschwerden.</span>
+          <span class="ru-text" style="display:none">Укрепляет иммунитет, повышает физическую и психическую устойчивость, даёт энергию даже тем, у кого нет конкретных проблем.</span>
+        </p>
+      </div>
+
+      <div class="benefit-card reveal">
+        <div class="benefit-icon">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 18C9 13 13 9 18 9C23 9 27 13 27 18" stroke="#2a6b6e" stroke-width="1.5"/>
+            <path d="M7 18H10M26 18H29M18 7V10M18 26V29" stroke="#c8973a" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="18" cy="18" r="4" fill="none" stroke="#c8973a" stroke-width="1.5"/>
+            <circle cx="18" cy="18" r="1.5" fill="#c8973a"/>
+          </svg>
+        </div>
+        <h3 class="benefit-title">
+          <span class="cs-text">Vědecký základ</span>
+          <span class="en-text" style="display:none">Scientific Basis</span>
+          <span class="de-text" style="display:none">Wissenschaftliche Grundlage</span>
+          <span class="ru-text" style="display:none">Научная основа</span>
+        </h3>
+        <p class="benefit-desc">
+          <span class="cs-text">Potvrzeno archeologickým výzkumem Ötziho tetování a ověřeno moderní akupunkturou. Nejde o mysticismus, ale o dokázanou techniku.</span>
+          <span class="en-text" style="display:none">Confirmed by archaeological research on Ötzi's tattoos and verified by modern acupuncture. Not mysticism, but a proven technique.</span>
+          <span class="de-text" style="display:none">Bestätigt durch archäologische Forschung zu Ötzis Tätowierungen und durch moderne Akupunktur verifiziert.</span>
+          <span class="ru-text" style="display:none">Подтверждено археологическими исследованиями татуировок Этци и проверено современной акупунктурой.</span>
+        </p>
+      </div>
+
+      <div class="benefit-card reveal reveal-delay-1">
+        <div class="benefit-icon">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 20C12 20 14 28 18 28C22 28 24 20 24 20" stroke="#c8973a" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M10 16C10 16 8 18 8 21" stroke="#2a6b6e" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M26 16C26 16 28 18 28 21" stroke="#2a6b6e" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="18" cy="14" r="5" fill="none" stroke="#c8973a" stroke-width="1.5"/>
+            <path d="M15 13L17 15L21 11" stroke="#c8973a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3 class="benefit-title">
+          <span class="cs-text">Osobní rituál</span>
+          <span class="en-text" style="display:none">Personal Ritual</span>
+          <span class="de-text" style="display:none">Persönliches Ritual</span>
+          <span class="ru-text" style="display:none">Личный ритуал</span>
+        </h3>
+        <p class="benefit-desc">
+          <span class="cs-text">Každá tattoopunktura je přechodovým rituálem — vizuálně krásnou ozdobou i hluboce osobním aktem sebeharmonizace a sebepřijetí.</span>
+          <span class="en-text" style="display:none">Every tattoopunktura is a transitional ritual — a visually beautiful decoration and a deeply personal act of self-harmonization and self-acceptance.</span>
+          <span class="de-text" style="display:none">Jede Tattoopunktura ist ein Übergangsritual — ein visuell schöner Schmuck und ein zutiefst persönlicher Akt der Selbstharmonisierung.</span>
+          <span class="ru-text" style="display:none">Каждая tattoopunktura — это переходный ритуал: визуально красивое украшение и глубоко личный акт самогармонизации.</span>
+        </p>
+      </div>
+
+      <div class="benefit-card reveal reveal-delay-2">
+        <div class="benefit-icon">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 10H28M8 18H24M8 26H20" stroke="#c8973a" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="26" cy="26" r="5" fill="none" stroke="#2a6b6e" stroke-width="1.5"/>
+            <path d="M24 26L25.5 27.5L28 24.5" stroke="#2a6b6e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3 class="benefit-title">
+          <span class="cs-text">Individuální přístup</span>
+          <span class="en-text" style="display:none">Individual Approach</span>
+          <span class="de-text" style="display:none">Individueller Ansatz</span>
+          <span class="ru-text" style="display:none">Индивидуальный подход</span>
+        </h3>
+        <p class="benefit-desc">
+          <span class="cs-text">Každá tattoopunktura předchází hloubková diagnostika z pohledu tradiční čínské medicíny. Vybíráme pro vás přesné body a motivy.</span>
+          <span class="en-text" style="display:none">Each tattoopunktura is preceded by in-depth diagnostics from a traditional Chinese medicine perspective. We select precise points and motifs for you.</span>
+          <span class="de-text" style="display:none">Jeder Tattoopunktura geht eine gründliche Diagnostik aus Sicht der traditionellen chinesischen Medizin voraus.</span>
+          <span class="ru-text" style="display:none">Каждой tattoopunktura предшествует глубокая диагностика с точки зрения традиционной китайской медицины.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="section-wrap">
+    <div class="section-header reveal">
+      <span class="section-tag">
+        <span class="cs-text">Nabídka</span>
+        <span class="en-text" style="display:none">Offering</span>
+        <span class="de-text" style="display:none">Angebot</span>
+        <span class="ru-text" style="display:none">Предложение</span>
+      </span>
+      <h2 class="section-title">
+        <span class="cs-text">Naše <span class="accent">Služby</span></span>
+        <span class="en-text" style="display:none">Our <span class="accent">Services</span></span>
+        <span class="de-text" style="display:none">Unsere <span class="accent">Leistungen</span></span>
+        <span class="ru-text" style="display:none">Наши <span class="accent">Услуги</span></span>
+      </h2>
+      <div class="section-ornament"><span>✦</span></div>
+    </div>
+
+    <div class="services-grid">
+      <div class="service-card reveal">
+        <div class="service-num">01</div>
+        <div>
+          <h3 class="service-name">
+            <span class="cs-text">Tattoopunktura</span>
+            <span class="en-text" style="display:none">Tattoopunktura</span>
+            <span class="de-text" style="display:none">Tattoopunktura</span>
+            <span class="ru-text" style="display:none">Tattoopunktura</span>
+          </h3>
+          <p class="service-desc">
+            <span class="cs-text">Speciální tetovací technika aplikovaná přesně na akupunkturních bodech. Diagnostika + akupunktura + trvalé tetování. Exkluzivně v INKdividual.</span>
+            <span class="en-text" style="display:none">Special tattoo technique applied precisely on acupuncture points. Diagnostics + acupuncture + permanent tattoo. Exclusively at INKdividual.</span>
+            <span class="de-text" style="display:none">Spezielle Tätowiertechnik auf Akupunkturpunkten. Diagnostik + Akupunktur + dauerhaftes Tattoo. Exklusiv im INKdividual.</span>
+            <span class="ru-text" style="display:none">Специальная техника тату на акупунктурных точках. Диагностика + иглоукалывание + постоянное тату. Эксклюзивно в INKdividual.</span>
+          </p>
+          <span class="service-tag">
+            <span class="cs-text">Vlajková loď</span>
+            <span class="en-text" style="display:none">Flagship</span>
+            <span class="de-text" style="display:none">Flaggschiff</span>
+            <span class="ru-text" style="display:none">Флагман</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="service-card reveal reveal-delay-1">
+        <div class="service-num">02</div>
+        <div>
+          <h3 class="service-name">
+            <span class="cs-text">Piercing</span>
+            <span class="en-text" style="display:none">Piercing</span>
+            <span class="de-text" style="display:none">Piercing</span>
+            <span class="ru-text" style="display:none">Пирсинг</span>
+          </h3>
+          <p class="service-desc">
+            <span class="cs-text">Veškeré druhy piercingu včetně microdermal piercingu. Přátelský přístup, fér ceny a 100% hygiena. Mezinárodně oceněný tým.</span>
+            <span class="en-text" style="display:none">All types of piercing including microdermal piercing. Friendly approach, fair prices and 100% hygiene. Internationally awarded team.</span>
+            <span class="de-text" style="display:none">Alle Arten von Piercing einschließlich Microdermal-Piercing. Freundlicher Umgang, faire Preise und 100% Hygiene.</span>
+            <span class="ru-text" style="display:none">Все виды пирсинга включая микродермальный. Дружелюбный подход, честные цены и 100% гигиена.</span>
+          </p>
+          <span class="service-tag">
+            <span class="cs-text">Profesionální</span>
+            <span class="en-text" style="display:none">Professional</span>
+            <span class="de-text" style="display:none">Professionell</span>
+            <span class="ru-text" style="display:none">Профессионально</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="service-card reveal reveal-delay-2">
+        <div class="service-num">03</div>
+        <div>
+          <h3 class="service-name">
+            <span class="cs-text">Skarifikace & Branding</span>
+            <span class="en-text" style="display:none">Scarification & Branding</span>
+            <span class="de-text" style="display:none">Skarifikation & Branding</span>
+            <span class="ru-text" style="display:none">Скарификация & Брендинг</span>
+          </h3>
+          <p class="service-desc">
+            <span class="cs-text">Tvorba dekorativních jizev (skarifikace) a brandingové tetování. Inspirováno kmenovými přechodovými rituály, prováděno s maximální odborností.</span>
+            <span class="en-text" style="display:none">Creation of decorative scars (scarification) and branding tattoo. Inspired by tribal transition rituals, performed with maximum expertise.</span>
+            <span class="de-text" style="display:none">Herstellung dekorativer Narben (Skarifikation) und Branding-Tätowierung. Inspiriert von Stammesritualen.</span>
+            <span class="ru-text" style="display:none">Создание декоративных рубцов (скарификация) и брендинговое тату. Вдохновлено племенными ритуалами.</span>
+          </p>
+          <span class="service-tag">
+            <span class="cs-text">Body Mod</span>
+            <span class="en-text" style="display:none">Body Mod</span>
+            <span class="de-text" style="display:none">Body Mod</span>
+            <span class="ru-text" style="display:none">Body Mod</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="service-card reveal reveal-delay-3">
+        <div class="service-num">04</div>
+        <div>
+          <h3 class="service-name">
+            <span class="cs-text">Tetování & Opravy</span>
+            <span class="en-text" style="display:none">Tattoos & Cover-ups</span>
+            <span class="de-text" style="display:none">Tattoos & Korrekturen</span>
+            <span class="ru-text" style="display:none">Тату & Перекрытия</span>
+          </h3>
+          <p class="service-desc">
+            <span class="cs-text">Klasická tetování ve všech stylech, opravy a přetětování starých tetování. Vlastní návrh, stovky motivů k výběru nebo individuální design na míru.</span>
+            <span class="en-text" style="display:none">Classic tattoos in all styles, repairs and cover-ups of old tattoos. Custom design, hundreds of motifs to choose from or individual custom design.</span>
+            <span class="de-text" style="display:none">Klassische Tattoos in allen Stilen, Korrekturen und Cover-ups. Eigendesign, hunderte Motive oder individuelles Maßdesign.</span>
+            <span class="ru-text" style="display:none">Классические тату во всех стилях, исправления и перекрытия. Собственный дизайн, сотни мотивов или индивидуальный дизайн.</span>
+          </p>
+          <span class="service-tag">
+            <span class="cs-text">Všechny styly</span>
+            <span class="en-text" style="display:none">All styles</span>
+            <span class="de-text" style="display:none">Alle Stile</span>
+            <span class="ru-text" style="display:none">Все стили</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section id="process">
+  <div class="section-wrap">
+    <div class="section-header reveal">
+      <span class="section-tag">
+        <span class="cs-text">Jak to funguje</span>
+        <span class="en-text" style="display:none">How it works</span>
+        <span class="de-text" style="display:none">Wie es funktioniert</span>
+        <span class="ru-text" style="display:none">Как это работает</span>
+      </span>
+      <h2 class="section-title">
+        <span class="cs-text"><span class="accent">Proces</span> léčby</span>
+        <span class="en-text" style="display:none"><span class="accent">Healing</span> Process</span>
+        <span class="de-text" style="display:none"><span class="accent">Heilungs</span>prozess</span>
+        <span class="ru-text" style="display:none"><span class="accent">Процесс</span> лечения</span>
+      </h2>
+      <div class="section-ornament"><span>✦</span></div>
+    </div>
+
+    <div class="process-steps">
+      <div class="process-step">
+        <div class="step-dot"></div>
+        <div class="step-content">
+          <p class="step-num">
+            <span class="cs-text">Krok 01</span>
+            <span class="en-text" style="display:none">Step 01</span>
+            <span class="de-text" style="display:none">Schritt 01</span>
+            <span class="ru-text" style="display:none">Шаг 01</span>
+          </p>
+          <h3 class="step-title">
+            <span class="cs-text">Konzultace & Diagnostika</span>
+            <span class="en-text" style="display:none">Consultation & Diagnostics</span>
+            <span class="de-text" style="display:none">Beratung & Diagnostik</span>
+            <span class="ru-text" style="display:none">Консультация & Диагностика</span>
+          </h3>
+          <p class="step-desc">
+            <span class="cs-text">Hloubková diagnostika z pohledu tradiční čínské medicíny. Diskutujeme vaše zdravotní obtíže, cíle a přání. Navrhujeme optimální akupunkturní body.</span>
+            <span class="en-text" style="display:none">In-depth diagnostics from a traditional Chinese medicine perspective. We discuss your health concerns, goals and wishes. We suggest optimal acupuncture points.</span>
+            <span class="de-text" style="display:none">Gründliche Diagnostik aus TCM-Sicht. Wir besprechen Ihre Beschwerden, Ziele und Wünsche und schlagen optimale Akupunkturpunkte vor.</span>
+            <span class="ru-text" style="display:none">Глубокая диагностика с точки зрения ТКМ. Обсуждаем ваши проблемы со здоровьем, цели и пожелания. Предлагаем оптимальные точки.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="process-step">
+        <div class="step-dot"></div>
+        <div class="step-content">
+          <p class="step-num">
+            <span class="cs-text">Krok 02</span>
+            <span class="en-text" style="display:none">Step 02</span>
+            <span class="de-text" style="display:none">Schritt 02</span>
+            <span class="ru-text" style="display:none">Шаг 02</span>
+          </p>
+          <h3 class="step-title">
+            <span class="cs-text">Zkušební akupunktura</span>
+            <span class="en-text" style="display:none">Trial Acupuncture</span>
+            <span class="de-text" style="display:none">Probeakupunktur</span>
+            <span class="ru-text" style="display:none">Пробная акупунктура</span>
+          </h3>
+          <p class="step-desc">
+            <span class="cs-text">Před samotným tetováním ověříme funkčnost vybraných bodů klasickou akupunkturou. Vy pocítíte účinek, my si potvrdíme správnost volby.</span>
+            <span class="en-text" style="display:none">Before tattooing, we verify the effectiveness of selected points with classical acupuncture. You feel the effect, we confirm the correctness of our choice.</span>
+            <span class="de-text" style="display:none">Vor dem Tätowieren überprüfen wir die Wirksamkeit der gewählten Punkte mit klassischer Akupunktur. Sie spüren den Effekt, wir bestätigen die Richtigkeit.</span>
+            <span class="ru-text" style="display:none">Перед тату проверяем эффективность выбранных точек классической акупунктурой. Вы ощущаете эффект, мы подтверждаем правильность выбора.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="process-step">
+        <div class="step-dot"></div>
+        <div class="step-content">
+          <p class="step-num">
+            <span class="cs-text">Krok 03</span>
+            <span class="en-text" style="display:none">Step 03</span>
+            <span class="de-text" style="display:none">Schritt 03</span>
+            <span class="ru-text" style="display:none">Шаг 03</span>
+          </p>
+          <h3 class="step-title">
+            <span class="cs-text">Výběr motivu</span>
+            <span class="en-text" style="display:none">Design Selection</span>
+            <span class="de-text" style="display:none">Motivauswahl</span>
+            <span class="ru-text" style="display:none">Выбор мотива</span>
+          </h3>
+          <p class="step-desc">
+            <span class="cs-text">Symbol není klíčový — klíčové je umístění. Přesto pomůžeme navrhnout motiv, který rezonuje s vaším záměrem a vypadá krásně.</span>
+            <span class="en-text" style="display:none">The symbol is not key — the placement is. We still help design a motif that resonates with your intention and looks beautiful.</span>
+            <span class="de-text" style="display:none">Das Symbol ist nicht entscheidend — die Platzierung ist es. Wir helfen trotzdem, ein Motiv zu entwerfen, das mit Ihrer Intention resoniert.</span>
+            <span class="ru-text" style="display:none">Символ не главное — главное расположение. Тем не менее поможем создать мотив, который резонирует с вашим намерением.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="process-step">
+        <div class="step-dot"></div>
+        <div class="step-content">
+          <p class="step-num">
+            <span class="cs-text">Krok 04</span>
+            <span class="en-text" style="display:none">Step 04</span>
+            <span class="de-text" style="display:none">Schritt 04</span>
+            <span class="ru-text" style="display:none">Шаг 04</span>
+          </p>
+          <h3 class="step-title">
+            <span class="cs-text">Aplikace tattoopunktury</span>
+            <span class="en-text" style="display:none">Tattoopunktura Application</span>
+            <span class="de-text" style="display:none">Tattoopunktura-Anwendung</span>
+            <span class="ru-text" style="display:none">Нанесение tattoopunktura</span>
+          </h3>
+          <p class="step-desc">
+            <span class="cs-text">Sterilní jednorázové nástroje, certifikované barvy, profesionální technika. Hojení probíhá jako u klasického tetování bez komplikací.</span>
+            <span class="en-text" style="display:none">Sterile single-use instruments, certified inks, professional technique. Healing proceeds like classic tattooing without complications.</span>
+            <span class="de-text" style="display:none">Sterile Einweginstrumente, zertifizierte Farben, professionelle Technik. Die Heilung verläuft wie bei einem klassischen Tattoo.</span>
+            <span class="ru-text" style="display:none">Стерильные одноразовые инструменты, сертифицированные краски, профессиональная техника. Заживление как у обычного тату.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="process-step">
+        <div class="step-dot"></div>
+        <div class="step-content">
+          <p class="step-num">
+            <span class="cs-text">Krok 05</span>
+            <span class="en-text" style="display:none">Step 05</span>
+            <span class="de-text" style="display:none">Schritt 05</span>
+            <span class="ru-text" style="display:none">Шаг 05</span>
+          </p>
+          <h3 class="step-title">
+            <span class="cs-text">Účinky & Sledování</span>
+            <span class="en-text" style="display:none">Effects & Follow-up</span>
+            <span class="de-text" style="display:none">Wirkungen & Nachsorge</span>
+            <span class="ru-text" style="display:none">Эффекты & Наблюдение</span>
+          </h3>
+          <p class="step-desc">
+            <span class="cs-text">Účinky začínáte pociťovat druhý den (někdy spojené s euforií). Největší kouzlo spočívá v jemném dlouhodobém působení v průběhu měsíců a let.</span>
+            <span class="en-text" style="display:none">You begin to feel effects the next day (sometimes accompanied by euphoria). The greatest magic lies in the gentle long-term effect over months and years.</span>
+            <span class="de-text" style="display:none">Die Wirkung spüren Sie ab dem nächsten Tag (manchmal begleitet von Euphorie). Die größte Magie liegt in der sanften Langzeitwirkung.</span>
+            <span class="ru-text" style="display:none">Эффекты начинаете чувствовать на следующий день (иногда с эйфорией). Главное волшебство — в мягком долгосрочном воздействии.</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section id="team">
+  <div class="section-wrap">
+    <div class="section-header reveal">
+      <span class="section-tag">
+        <span class="cs-text">Lidé za projektem</span>
+        <span class="en-text" style="display:none">People behind the project</span>
+        <span class="de-text" style="display:none">Menschen hinter dem Projekt</span>
+        <span class="ru-text" style="display:none">Люди за проектом</span>
+      </span>
+      <h2 class="section-title">
+        <span class="cs-text">Náš <span class="accent">Tým</span></span>
+        <span class="en-text" style="display:none">Our <span class="accent">Team</span></span>
+        <span class="de-text" style="display:none">Unser <span class="accent">Team</span></span>
+        <span class="ru-text" style="display:none">Наша <span class="accent">команда</span></span>
+      </h2>
+      <div class="section-ornament"><span>✦</span></div>
+    </div>
+
+    <div class="team-grid">
+      <div class="team-card reveal">
+        <div class="team-avatar"><span class="avatar-icon">⚔️</span></div>
+        <h3 class="team-name">FouSage</h3>
+        <p class="team-role">
+          <span class="cs-text">Body Modification Artist</span>
+          <span class="en-text" style="display:none">Body Modification Artist</span>
+          <span class="de-text" style="display:none">Body Modification Artist</span>
+          <span class="ru-text" style="display:none">Body Modification Artist</span>
+        </p>
+        <p class="team-bio">
+          <span class="cs-text">25+ let zkušeností s body modifications. Piercing, skarifikace, branding, body suspension. Guru české bodymody scény, světově uznávaný odborník.</span>
+          <span class="en-text" style="display:none">25+ years of body modification experience. Piercing, scarification, branding, body suspension. Guru of the Czech body mod scene, internationally recognized expert.</span>
+          <span class="de-text" style="display:none">25+ Jahre Erfahrung in Body Modifications. Piercing, Skarifikation, Branding, Body Suspension. Guru der tschechischen Body-Mod-Szene.</span>
+          <span class="ru-text" style="display:none">25+ лет опыта в боди-модификациях. Пирсинг, скарификация, брендинг, body suspension. Гуру чешской боди-мод сцены.</span>
+        </p>
+      </div>
+
+      <div class="team-card reveal reveal-delay-1">
+        <div class="team-avatar"><span class="avatar-icon">🌿</span></div>
+        <h3 class="team-name">C (Síčko)</h3>
+        <p class="team-role">
+          <span class="cs-text">Tradiční čínská medicína</span>
+          <span class="en-text" style="display:none">Traditional Chinese Medicine</span>
+          <span class="de-text" style="display:none">Traditionelle Chinesische Medizin</span>
+          <span class="ru-text" style="display:none">Традиционная китайская медицина</span>
+        </p>
+        <p class="team-bio">
+          <span class="cs-text">Absolvent Školy přírodní medicíny. Specialista na akupunkturu a TCM. Vizionář, který propojil 5300 let starého Ötziho s moderní medicínou.</span>
+          <span class="en-text" style="display:none">Graduate of the School of Natural Medicine. Specialist in acupuncture and TCM. The visionary who connected the 5,300-year-old Ötzi with modern medicine.</span>
+          <span class="de-text" style="display:none">Absolvent der Schule für Naturmedizin. Spezialist für Akupunktur und TCM. Der Visionär, der Ötzi mit moderner Medizin verband.</span>
+          <span class="ru-text" style="display:none">Выпускник Школы натуральной медицины. Специалист по акупунктуре и ТКМ. Визионер, соединивший Этци с современной медициной.</span>
+        </p>
+      </div>
+
+      <div class="team-card reveal reveal-delay-2">
+        <div class="team-avatar"><span class="avatar-icon">📸</span></div>
+        <h3 class="team-name">Sophia</h3>
+        <p class="team-role">
+          <span class="cs-text">Media & Komunikace</span>
+          <span class="en-text" style="display:none">Media & Communications</span>
+          <span class="de-text" style="display:none">Medien & Kommunikation</span>
+          <span class="ru-text" style="display:none">Медиа & Коммуникации</span>
+        </p>
+        <p class="team-bio">
+          <span class="cs-text">Správa sociálních sítí, komunikace s klienty a médii, fotografická dokumentace. Hand-poke tatérka s vlastním uměleckým vyjádřením.</span>
+          <span class="en-text" style="display:none">Social media management, client and media communication, photographic documentation. Hand-poke tattoo artist with her own artistic expression.</span>
+          <span class="de-text" style="display:none">Social-Media-Management, Kunden- und Medienkommunikation, Fotodokumentation. Hand-Poke-Tätowiererin mit eigenem künstlerischem Ausdruck.</span>
+          <span class="ru-text" style="display:none">Управление соцсетями, коммуникация с клиентами и медиа. Мастер hand-poke тату с собственным художественным выражением.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-wrap">
+    <div class="section-header reveal">
+      <span class="section-tag">
+        <span class="cs-text">Objednejte se</span>
+        <span class="en-text" style="display:none">Get in touch</span>
+        <span class="de-text" style="display:none">Termin vereinbaren</span>
+        <span class="ru-text" style="display:none">Запишитесь</span>
+      </span>
+      <h2 class="section-title">
+        <span class="cs-text"><span class="accent">Kontakt</span> & Místo</span>
+        <span class="en-text" style="display:none"><span class="accent">Contact</span> & Location</span>
+        <span class="de-text" style="display:none"><span class="accent">Kontakt</span> & Standort</span>
+        <span class="ru-text" style="display:none"><span class="accent">Контакт</span> & Местоположение</span>
+      </h2>
+      <div class="section-ornament"><span>✦</span></div>
+    </div>
+
+    <div class="contact-grid">
+      <div class="contact-info reveal">
+        <div class="contact-item">
+          <div class="contact-icon">📍</div>
+          <div>
+            <p class="contact-label">
+              <span class="cs-text">Adresa</span>
+              <span class="en-text" style="display:none">Address</span>
+              <span class="de-text" style="display:none">Adresse</span>
+              <span class="ru-text" style="display:none">Адрес</span>
+            </p>
+            <p class="contact-value">INKdividual Studio<br>Mánesova 1653/85<br>120 00 Praha, Vinohrady</p>
+          </div>
+        </div>
+
+        <div class="contact-item">
+          <div class="contact-icon">📞</div>
+          <div>
+            <p class="contact-label">
+              <span class="cs-text">Telefon</span>
+              <span class="en-text" style="display:none">Phone</span>
+              <span class="de-text" style="display:none">Telefon</span>
+              <span class="ru-text" style="display:none">Телефон</span>
+            </p>
+            <p class="contact-value"><a href="tel:+420777147500">+420 777 147 500</a></p>
+          </div>
+        </div>
+
+        <div class="contact-item">
+          <div class="contact-icon">✉️</div>
+          <div>
+            <p class="contact-label">Email</p>
+            <p class="contact-value"><a href="mailto:tattoopunktura@gmail.com">tattoopunktura@gmail.com</a></p>
+          </div>
+        </div>
+
+        <div class="contact-item">
+          <div class="contact-icon">🌐</div>
+          <div>
+            <p class="contact-label">Web</p>
+            <p class="contact-value">
+              <a href="http://tattoopunktura.cz" target="_blank">tattoopunktura.cz</a><br>
+              <a href="http://inkdividual.cz" target="_blank">inkdividual.cz</a>
+            </p>
+          </div>
+        </div>
+
+        <div class="contact-item" style="border-bottom:none;padding-bottom:0;">
+          <div class="contact-icon">🔗</div>
+          <div>
+            <p class="contact-label">Social</p>
+            <p class="contact-value">
+              <a href="https://facebook.com/tattoopunktura" target="_blank">facebook.com/tattoopunktura</a><br>
+              <a href="https://instagram.com/tattoopunktura" target="_blank">instagram.com/tattoopunktura</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-wrap reveal reveal-delay-1">
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2560.6!2d14.447747!3d50.0779873!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x470b956c149a6ac3%3A0x6f6c5981d4b91980!2sTattoopunktura%20-%20The%20Healing%20Tattoo!5e0!3m2!1sen!2scz!4v1715000000000!5m2!1sen!2scz"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          title="Tattoopunktura Map">
+        </iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Tattoopunktura</div>
+  <div class="footer-sub">The Healing Tattoo · Praha · Since 2017</div>
+  <div class="footer-links">
+    <a href="#about">
+      <span class="cs-text">O nás</span>
+      <span class="en-text" style="display:none">About</span>
+      <span class="de-text" style="display:none">Über uns</span>
+      <span class="ru-text" style="display:none">О нас</span>
+    </a>
+    <a href="#services">
+      <span class="cs-text">Služby</span>
+      <span class="en-text" style="display:none">Services</span>
+      <span class="de-text" style="display:none">Leistungen</span>
+      <span class="ru-text" style="display:none">Услуги</span>
+    </a>
+    <a href="#contact">
+      <span class="cs-text">Kontakt</span>
+      <span class="en-text" style="display:none">Contact</span>
+      <span class="de-text" style="display:none">Kontakt</span>
+      <span class="ru-text" style="display:none">Контакт</span>
+    </a>
+    <a href="http://tattoopunktura.cz" target="_blank">tattoopunktura.cz</a>
+    <a href="http://inkdividual.cz" target="_blank">inkdividual.cz</a>
+  </div>
+  <p class="footer-copy">
+    <span class="cs-text">© 2024 Tattoopunktura · Tattoopunktura v žádném případě nenahrazuje regulérní léčbu.</span>
+    <span class="en-text" style="display:none">© 2024 Tattoopunktura · Tattoopunktura does not replace regular medical treatment in any way.</span>
+    <span class="de-text" style="display:none">© 2024 Tattoopunktura · Tattoopunktura ersetzt in keiner Weise eine reguläre medizinische Behandlung.</span>
+    <span class="ru-text" style="display:none">© 2024 Tattoopunktura · Tattoopunktura ни в коем случае не заменяет обычное лечение.</span>
+  </p>
+</footer>
+
+<script>
+// ============ CANVAS PARTICLES ============
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [], lines = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.size = Math.random() * 1.5 + 0.3;
+    this.speedX = (Math.random() - 0.5) * 0.3;
+    this.speedY = (Math.random() - 0.5) * 0.3;
+    this.opacity = Math.random() * 0.5 + 0.1;
+    this.color = Math.random() > 0.5 ? '200,151,58' : '42,107,110';
+    this.pulse = Math.random() * Math.PI * 2;
+    this.pulseSpeed = Math.random() * 0.02 + 0.005;
+  }
+  update() {
+    this.x += this.speedX;
+    this.y += this.speedY;
+    this.pulse += this.pulseSpeed;
+    if (this.x < -10 || this.x > W+10 || this.y < -10 || this.y > H+10) this.reset();
+  }
+  draw() {
+    const op = this.opacity * (0.7 + 0.3 * Math.sin(this.pulse));
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${this.color},${op})`;
+    ctx.fill();
+  }
+}
+
+// Create particles
+for (let i = 0; i < 120; i++) particles.push(new Particle());
+
+// Moving rune-like streaks
+class Streak {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = -20;
+    this.length = Math.random() * 60 + 20;
+    this.speed = Math.random() * 0.4 + 0.1;
+    this.opacity = Math.random() * 0.08 + 0.02;
+    this.x2 = this.x + (Math.random() - 0.5) * 10;
+  }
+  update() {
+    this.y += this.speed;
+    if (this.y > H + 100) this.reset();
+  }
+  draw() {
+    const grad = ctx.createLinearGradient(this.x, this.y, this.x2, this.y + this.length);
+    grad.addColorStop(0, `rgba(200,151,58,0)`);
+    grad.addColorStop(0.5, `rgba(200,151,58,${this.opacity})`);
+    grad.addColorStop(1, `rgba(200,151,58,0)`);
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x2, this.y + this.length);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+
+for (let i = 0; i < 30; i++) {
+  const s = new Streak();
+  s.y = Math.random() * H;
+  lines.push(s);
+}
+
+function animateBg() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => { p.update(); p.draw(); });
+  lines.forEach(l => { l.update(); l.draw(); });
+
+  // Connect nearby particles
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i+1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 100) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(200,151,58,${0.04 * (1 - dist/100)})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(animateBg);
+}
+animateBg();
+
+// ============ CURSOR ============
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursorRing');
+let mouseX = 0, mouseY = 0;
+let ringX = 0, ringY = 0;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  cursor.style.left = mouseX + 'px';
+  cursor.style.top = mouseY + 'px';
+});
+
+function animateCursor() {
+  ringX += (mouseX - ringX) * 0.12;
+  ringY += (mouseY - ringY) * 0.12;
+  cursorRing.style.left = ringX + 'px';
+  cursorRing.style.top = ringY + 'px';
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+document.querySelectorAll('a, button, .benefit-card, .service-card, .team-card, .stat-box').forEach(el => {
+  el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+  el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+});
+
+// ============ NAV SCROLL ============
+window.addEventListener('scroll', () => {
+  const nav = document.getElementById('navbar');
+  nav.classList.toggle('scrolled', window.scrollY > 80);
+});
+
+// ============ HAMBURGER ============
+const hamburger = document.getElementById('hamburger');
+const mobileMenu = document.getElementById('mobileMenu');
+const menuClose = document.getElementById('menuClose');
+
+hamburger.addEventListener('click', () => mobileMenu.classList.add('open'));
+menuClose.addEventListener('click', () => mobileMenu.classList.remove('open'));
+mobileMenu.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+});
+
+// ============ LANG SWITCHER ============
+const langBtns = document.querySelectorAll('.lang-btn');
+const allLangTexts = {
+  cs: document.querySelectorAll('.cs-text'),
+  en: document.querySelectorAll('.en-text'),
+  de: document.querySelectorAll('.de-text'),
+  ru: document.querySelectorAll('.ru-text')
+};
+
+function setLang(lang) {
+  Object.entries(allLangTexts).forEach(([l, els]) => {
+    els.forEach(el => el.style.display = l === lang ? '' : 'none');
+  });
+  langBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.lang === lang));
+  document.documentElement.lang = lang;
+}
+
+langBtns.forEach(btn => {
+  btn.addEventListener('click', () => setLang(btn.dataset.lang));
+});
+// Initialize CS as default
+setLang('cs');
+
+// ============ SCROLL REVEAL ============
+const revealEls = document.querySelectorAll('.reveal');
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      revealObs.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+revealEls.forEach(el => revealObs.observe(el));
+
+// Process steps
+const processSteps = document.querySelectorAll('.process-step');
+const stepsObs = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), i * 150);
+      stepsObs.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.2 });
+processSteps.forEach(step => stepsObs.observe(step));
+
+// ============ HERO PARALLAX ============
+window.addEventListener('scroll', () => {
+  const scrollY = window.scrollY;
+  const hero = document.getElementById('hero');
+  if (scrollY < window.innerHeight) {
+    hero.style.transform = `translateY(${scrollY * 0.3}px)`;
+  }
+});
+</script>
+</body>
+</html>
